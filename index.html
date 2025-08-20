@@ -1,0 +1,152 @@
+<head>
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/monaco-editor/min/vs/editor/editor.main.css"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor/min/vs/loader.js"></script>
+  <title>Bug Quiz</title>
+</head>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #686868;
+    font-family: "Courier New", Courier, monospace;
+  }
+
+  #container {
+    width: 100%;
+    height: 50vh;
+  }
+
+  h1,
+  h4,
+  .quiz {
+    text-align: center;
+  }
+
+  a {
+    color: black;
+  }
+
+  button {
+    padding: 10px;
+    margin: 10px;
+    background-color: #4caf50;
+    color: white;
+    border: none;
+    cursor: pointer;
+    border-radius: 10px;
+  }
+
+  button:hover {
+    background-color: #45a049;
+  }
+
+  input[type="text"] {
+    margin: 10px;
+    border-radius: 10px;
+    border: none;
+    outline: none;
+    padding: 10px;
+    width: 35%;
+    text-align: center;
+  }
+</style>
+<body style="overflow: scroll">
+  <h1>Bug Quiz</h1>
+  <h4>Bug Quiz uses AI and may not work or be incorrect occasionally.</h4>
+  <div id="container"></div>
+  <div class="quiz">
+    <h2>What is the error?</h2>
+    <input type="checkbox" id="keep" />
+    <label for="keep"
+      >Keep the previous error options. Right click to remove an option.</label
+    ><br /><br />
+    <div id="buttons"></div>
+    <h2>Change Language</h2>
+    Set this to any language supported by Monaco Editor. A list of supported
+    languages can be found
+    <a href="https://microsoft.github.io/monaco-editor/">here</a><br /><br />
+    <input
+      type="text"
+      id="lang"
+      onchange="window.location = `/?lang=${this.value}`"
+    />
+    <h2>Credits</h2>
+    <div>
+      <p>
+        AI powered by
+        <a target="_blank" href="https://gemini.google.com/">Gemini</a>
+      </p>
+      <p>
+        Editor powered by
+        <a target="_blank" href="https://microsoft.github.io/monaco-editor/"
+          >Monaco Editor</a
+        >
+      </p>
+      <p>
+        Hosted by Glitch as a part of the
+        <a href="https://glitch.com/~bugquiz" target="_blank"
+          >April 2024 Code Jam</a
+        >
+      </p>
+    </div>
+  </div>
+</body>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const go = () => {
+    document.querySelectorAll(".monaco-editor").forEach((e) => e.remove());
+    if (!document.getElementById("keep").checked) {
+      document.getElementById("buttons").innerHTML = "";
+    }
+    fetch(`/new?lang=${params.get("lang")}`)
+      .then((e) => e.json())
+      .then((data) => {
+        console.log(data);
+        require.config({
+          paths: { vs: "https://cdn.jsdelivr.net/npm/monaco-editor/min/vs" },
+        });
+        require(["vs/editor/editor.main"], function () {
+          var editor = monaco.editor.create(
+            document.getElementById("container"),
+            {
+              value: data.code,
+              language: params.get("lang"),
+              theme: "vs-dark",
+            }
+          );
+        });
+        const errs = [data.correct_error, ...data.other_errors].sort(
+          () => Math.random() - 0.5
+        );
+        console.log(errs);
+        errs.forEach((e) => {
+          const btn = document.createElement("button");
+          btn.innerText = e;
+          btn.onclick = () => {
+            if (e === data.correct_error) {
+              alert("Correct!");
+              go();
+            } else {
+              alert("Incorrect!");
+            }
+          };
+          btn.oncontextmenu = (e) => {
+            e.preventDefault();
+            btn.remove();
+          };
+          document.getElementById("buttons").appendChild(btn);
+        });
+      });
+  };
+  if (!params.has("lang")) {
+    window.location = "/?lang=javascript";
+  } else {
+    document.getElementById("lang").value = params.get("lang");
+    go();
+  }
+</script>
